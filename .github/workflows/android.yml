@@ -4,83 +4,54 @@ name: Gerar APK Android
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Compilar Pesca Mapa Brasil 1.0.9
     runs-on: ubuntu-latest
-
     steps:
-      - name: Baixar arquivos
-        uses: actions/checkout@v5
+      - name: Baixar repositório
+        uses: actions/checkout@v4
 
-      - name: Preparar Java
-        uses: actions/setup-java@v5
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Instalar Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Configurar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-      - name: Investigar arquivo ZIP
+      - name: Conferir e extrair ZIP 1.0.9
         run: |
-          echo "Arquivos no repositorio:"
-          ls -lah
-
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name 'PescaMapaBrasil_Android_v1_0_7_Revisao.zip' | head -1)
-
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERRO: ZIP 1.0.7 nao encontrado"
+          ZIP_FILE="PescaMapaBrasil_Android_v1_0_9_Revisao.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "ERRO: $ZIP_FILE não encontrado na raiz do repositório."
+            ls -lah
             exit 1
           fi
+          unzip -t "$ZIP_FILE"
+          mkdir -p projeto
+          unzip -q "$ZIP_FILE" -d projeto
+          test -f projeto/settings.gradle.kts
+          test -f projeto/app/build.gradle.kts
+          echo "Estrutura do projeto 1.0.9 confirmada."
 
-          echo "ZIP selecionado: $ZIP_FILE"
-          unzip -l "$ZIP_FILE"
-
-      - name: Extrair projeto
+      - name: Compilar APK
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name 'PescaMapaBrasil_Android_v1_0_7_Revisao.zip' | head -1)
-
-          if [ -z "$ZIP_FILE" ]; then
-            echo "ERRO: ZIP 1.0.7 nao encontrado"
-            exit 1
-          fi
-
-          mkdir projeto
-          unzip "$ZIP_FILE" -d projeto
-
-          echo "Arquivos Gradle encontrados:"
-          find projeto -type f \( -name settings.gradle.kts -o -name settings.gradle \)
-
-      - name: Compilar aplicativo
-        run: |
-          find projeto -name build.gradle.kts -exec sed -i 's/JvmTarget.JVM_1_8/JvmTarget.JVM_17/g' {} +
-          find projeto -name build.gradle.kts -exec sed -i -e 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g' -e 's/JVM_1_8/JVM_17/g' -e 's/jvmTarget = "1.8"/jvmTarget = "17"/g' {} +
-
-          GRADLE_FILE=$(find projeto -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -1)
-
-          if [ -z "$GRADLE_FILE" ]; then
-            echo "ERRO: settings.gradle nao encontrado"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$GRADLE_FILE")
-          cd "$PROJECT_DIR"
-
-          printf '%s\n' \
-            'gradle.projectsEvaluated {' \
-            '    gradle.rootProject.allprojects.each { project ->' \
-            '        project.tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {' \
-            '            sourceCompatibility = "17"' \
-            '            targetCompatibility = "17"' \
-            '        }' \
-            '    }' \
-            '}' > "$GITHUB_WORKSPACE/force-java17.gradle"
-
-          gradle -I "$GITHUB_WORKSPACE/force-java17.gradle" assembleDebug
+          cd projeto
+          gradle --no-daemon clean :app:assembleDebug
 
       - name: Disponibilizar APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: PescaMapaBrasil-APK-1.0.7
-          path: projeto/**/build/outputs/apk/debug/*.apk
+          name: PescaMapaBrasil-APK-1.0.9
+          path: projeto/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
