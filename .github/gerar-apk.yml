@@ -1,3 +1,4 @@
+
 name: Gerar APK Android
 
 on:
@@ -12,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar repositório
+      - name: Baixar repositorio
         uses: actions/checkout@v4
 
       - name: Preparar Java 17
@@ -26,12 +27,12 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Conferir e extrair ZIP 1.0.12
+      - name: Extrair ZIP 1.0.12
         run: |
           ZIP_FILE="PescaMapaBrasil_Android_v1_0_12_Corrigido.zip"
 
           if [ ! -f "$ZIP_FILE" ]; then
-            echo "ERRO: arquivo ZIP não encontrado."
+            echo "ERRO: arquivo ZIP nao encontrado."
             ls -lah
             exit 1
           fi
@@ -41,20 +42,20 @@ jobs:
           unzip -q "$ZIP_FILE" -d extraido
 
           SETTINGS_FILE="$(find extraido -name settings.gradle.kts -type f -print -quit)"
+
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERRO: settings.gradle.kts não encontrado."
+            echo "ERRO: settings.gradle.kts nao encontrado."
             exit 1
           fi
 
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
 
           if [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
-            echo "ERRO: arquivo app/build.gradle.kts não encontrado."
+            echo "ERRO: app/build.gradle.kts nao encontrado."
             exit 1
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Estrutura do projeto localizada."
 
       - name: Compilar APK
         run: |
